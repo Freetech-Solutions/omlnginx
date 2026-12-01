@@ -338,6 +338,8 @@ if [[ "${DEBUG}" == "true" ]]; then
   echo "S3_HOST_HEADER=${S3_HOST_HEADER}"
   echo "ENV=${ENV}"
   echo "WEBUI_MODE=${WEBUI_MODE}"
+  echo "WEBUI_APP_PATH=${WEBUI_APP_PATH}"
+  echo "WEBUI_APP_HOST=${WEBUI_APP_HOST}"
   echo "***[oml-nginx] Generated file:"
   sed -n '1,240p' /etc/nginx/conf.d/environment/oml_env.conf
 fi
