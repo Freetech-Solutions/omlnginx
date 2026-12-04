@@ -63,6 +63,12 @@ map \$http_upgrade \$connection_upgrade {
     default upgrade;
     '' close;
 }
+
+# Some browsers omit Origin on same-site WS; rebuild from the public Host.
+map \$http_origin \$oml_ws_origin {
+    default \$http_origin;
+    ''      \$scheme://\$http_host;
+}
 EOF
 
 # ============================================================================
@@ -125,10 +131,33 @@ location = /health {
 # ----------------------------------------------------------------------------
 # Archivos estáticos
 # ----------------------------------------------------------------------------
-location /static/ {
+# Bundles con hash de contenido en el nombre -> cache inmutable 1 año
+location ^~ /static/CACHE/ {
   root /opt/omnileads;
   expires 1y;
   add_header Cache-Control "public, immutable";
+  try_files \$uri =404;
+}
+
+location ~ ^/static/omnileads-frontend/(js|css)/ {
+  root /opt/omnileads;
+  expires 1y;
+  add_header Cache-Control "public, immutable";
+  try_files \$uri =404;
+}
+
+location ^~ /static/webui-app/assets/ {
+  root /opt/omnileads;
+  expires 1y;
+  add_header Cache-Control "public, immutable";
+  try_files \$uri =404;
+}
+
+# Estáticos sin hash en el nombre (JS/CSS de Django, HTMLs de Vue, etc.):
+# el navegador cachea pero revalida con ETag/Last-Modified (304 Not Modified).
+location /static/ {
+  root /opt/omnileads;
+  add_header Cache-Control "public, no-cache";
   try_files \$uri =404;
 }
 
@@ -193,12 +222,14 @@ location /consumers {
 
   proxy_set_header Upgrade \$http_upgrade;
   proxy_set_header Connection \$connection_upgrade;
+  proxy_set_header Origin \$oml_ws_origin;
   proxy_set_header X-Real-IP \$remote_addr;
   proxy_set_header Host \$host;
   proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
   proxy_set_header X-Forwarded-Port \$server_port;
   proxy_set_header X-Forwarded-Proto \$scheme;
-  proxy_set_header X-Forwarded-Host \$server_name;
+  # Use \$host (client Host), not \$server_name — catch-all server_name is "_".
+  proxy_set_header X-Forwarded-Host \$host;
   proxy_set_header X-Forwarded-Server \$host;
   proxy_set_header Referer \$http_referer;
   proxy_set_header Cookie \$http_cookie;
