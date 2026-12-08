@@ -1,3 +1,9 @@
+# Core SPA (email embeds, etc.) — iframe target of /webui/app/...
+location ^~ /webui-app {
+  alias ${WEBUI_APP_PATH};
+  try_files $uri $uri/ /webui-app/index.html;
+}
+
 location ^~ /webui-premiumreports {
   alias ${PREMIUMREPORTS_WEBUI_PATH};
   try_files $uri $uri/ /webui-premiumreports/index.html;
